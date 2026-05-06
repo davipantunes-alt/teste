@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>E-Waste Tracker ♻️</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f9fafb;color:#111;padding:16px}
+  header{max-width:640px;margin:0 auto 24px;text-align:center}
+  h1{color:#16a34a;font-size:28px}
+  header p{color:#4b5563;margin-top:4px}
+  main{max-width:420px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.08);overflow:hidden}
+  .progress{display:flex;background:#f3f4f6;padding:8px}
+  .progress span{flex:1;height:4px;margin:0 4px;border-radius:4px;background:#d1d5db}
+  .progress span.on{background:#22c55e}
+  .panel{padding:24px;display:none}
+  .panel.active{display:block}
+  h2{font-size:18px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .icon{width:20px;height:20px;color:#16a34a}
+  input[type=text]{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;outline:none}
+  input[type=text]:focus{border-color:#22c55e;box-shadow:0 0 0 2px rgba(34,197,94,.3)}
+  .btn{width:100%;padding:12px;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;margin-top:12px}
+  .btn-primary{background:#16a34a;color:#fff}
+  .btn-primary:hover{background:#15803d}
+  .btn-orange{background:#f97316;color:#fff}
+  .btn-orange:hover{background:#ea580c}
+  .upload{border:2px dashed #d1d5db;border-radius:12px;padding:32px;background:#f9fafb;text-align:center;cursor:pointer}
+  .upload:hover{border-color:#22c55e}
+  .spinner{width:48px;height:48px;border:4px solid #22c55e;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .alert{padding:14px;border-radius:8px;margin-bottom:16px}
+  .alert-green{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+  .alert-orange{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412}
+  .alert-yellow{background:#fefce8;border:1px solid #fef08a;color:#854d0e;text-align:left;font-size:12px}
+  .link{background:none;border:none;color:#16a34a;text-decoration:underline;font-size:12px;cursor:pointer;padding:0;font-weight:600}
+  .ponto{border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-top:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:.15s}
+  .ponto:hover{border-color:#22c55e}
+  .ponto:hover h4{color:#16a34a}
+  .ponto h4{font-weight:700;font-size:14px}
+  .ponto p{font-size:11px;color:#6b7280;margin-top:2px}
+  .stars{color:#eab308;font-size:12px;margin-top:4px}
+  .step4{text-align:center}
+  .check{width:64px;height:64px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:36px;color:#16a34a}
+  .qr{border:4px solid #000;padding:16px;display:inline-block;border-radius:8px;margin:16px 0}
+  .qr svg{display:block}
+  .id{font-family:monospace;font-weight:700;font-size:18px;margin-top:8px}
+  footer{max-width:420px;margin:32px auto 0;text-align:center;color:#9ca3af;font-size:11px}
+  .stack{display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>E-Waste Tracker ♻️</h1>
+  <p>Descarte corretamente e ganhe cupons!</p>
+</header>
+
+<main>
+  <div class="progress">
+    <span id="p1"></span><span id="p2"></span><span id="p3"></span><span id="p4"></span>
+  </div>
+
+  <!-- Step 1 -->
+  <section class="panel active" id="step1">
+    <h2>📍 Onde você está?</h2>
+    <input type="text" id="cep" placeholder="Digite seu CEP (ex: 01001000)" maxlength="8" />
+    <button class="btn btn-primary" id="btnCep">Confirmar Localização</button>
+  </section>
+
+  <!-- Step 2 -->
+  <section class="panel" id="step2">
+    <h2 style="justify-content:center">📷 Foto do Hardware</h2>
+    <div class="upload" id="uploadBox">
+      <div id="uploadIdle">
+        <div style="font-size:40px">📷</div>
+        <p style="color:#6b7280;margin-top:8px">Tirar foto ou subir imagem</p>
+        <input type="file" id="file" accept="image/*" hidden />
+      </div>
+      <div id="uploadLoading" style="display:none">
+        <div class="spinner"></div>
+        <p style="color:#16a34a;font-weight:600;margin-top:16px">IA Analisando hardware...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3 -->
+  <section class="panel" id="step3">
+    <div id="detectBox" class="alert alert-green">
+      <p><strong>IA Detectou:</strong> <span id="detectInfo"></span></p>
+      <button class="link" id="btnManual" style="margin-top:6px">A IA errou? Clique aqui para digitar manualmente.</button>
+    </div>
+    <div id="manualBox" class="alert alert-orange stack" style="display:none">
+      <strong>Insira os dados do aparelho:</strong>
+      <input type="text" id="marca" placeholder="Marca (ex: Logitech)" />
+      <input type="text" id="modelo" placeholder="Modelo ou Peça (ex: Teclado Mecânico)" />
+      <button class="btn btn-orange" id="btnConfirmManual">Confirmar Aparelho</button>
+    </div>
+    <h2 style="font-size:16px">Pontos de Coleta Confiáveis Próximos:</h2>
+    <div id="pontos"></div>
+  </section>
+
+  <!-- Step 4 -->
+  <section class="panel step4" id="step4">
+    <div class="check">✓</div>
+    <h2 style="justify-content:center;font-size:22px">Quase lá!</h2>
+    <p style="color:#4b5563;font-size:13px;margin-top:8px">
+      Vá até o <strong id="pontoNome"></strong> e apresente o código abaixo para o funcionário.
+    </p>
+    <div class="qr">
+      <svg width="160" height="160" viewBox="0 0 29 29" shape-rendering="crispEdges" id="qr"></svg>
+      <p class="id" id="codeId"></p>
+    </div>
+    <div class="alert alert-yellow">
+      ⚠️ <strong>Regra Anti-Fraude:</strong> Seu cupom de desconto de 15% só aparecerá no seu e-mail após o funcionário do ponto de coleta confirmar a entrega física do seu hardware via sistema.
+    </div>
+    <button class="link" style="margin-top:16px" onclick="location.reload()">Cancelar ou voltar ao início</button>
+  </section>
+</main>
+
+<footer>© 2026 E-Waste Tracker - Descarte com Inteligência.</footer>
+
+<script>
+const PONTOS = [
+  {id:1,nome:"EcoRecicla Centro",estrelas:4.8,endereco:"Rua Principal, 100",distancia:"1.2km"},
+  {id:2,nome:"TecnoDescarte",estrelas:4.2,endereco:"Av. das Nações, 500",distancia:"2.5km"},
+  {id:3,nome:"Cooperativa Verde",estrelas:3.5,endereco:"Rua da Paz, 10",distancia:"3.1km"},
+];
+
+let step = 1;
+let item = null;
+let ponto = null;
+
+function setStep(n){
+  step = n;
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('step'+n).classList.add('active');
+  for(let i=1;i<=4;i++){
+    document.getElementById('p'+i).classList.toggle('on', i<=n);
+  }
+}
+
+// Step 1: CEP
+document.getElementById('cep').addEventListener('input', e => {
+  e.target.value = e.target.value.replace(/\D/g,'');
+});
+document.getElementById('btnCep').onclick = async () => {
+  const cep = document.getElementById('cep').value;
+  if(cep.length !== 8) return alert('Digite um CEP válido');
+  try{
+    const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+    const d = await r.json();
+    if(d.erro) throw 0;
+    setStep(2);
+  }catch{ alert('CEP não encontrado!'); }
+};
+
+// Step 2: upload
+document.getElementById('uploadBox').onclick = () => document.getElementById('file').click();
+document.getElementById('file').onchange = e => {
+  if(!e.target.files[0]) return;
+  document.getElementById('uploadIdle').style.display='none';
+  document.getElementById('uploadLoading').style.display='block';
+  setTimeout(()=>{
+    item = {modelo:'Placa de Vídeo NVIDIA', marca:'Gigabyte', confianca:'98.5%'};
+    renderDetect();
+    renderPontos();
+    setStep(3);
+  }, 2000);
+};
+
+// Step 3
+function renderDetect(){
+  document.getElementById('detectInfo').textContent = `${item.modelo} (${item.marca})`;
+}
+document.getElementById('btnManual').onclick = () => {
+  document.getElementById('detectBox').style.display='none';
+  document.getElementById('manualBox').style.display='flex';
+};
+document.getElementById('btnConfirmManual').onclick = () => {
+  const marca = document.getElementById('marca').value.trim();
+  const modelo = document.getElementById('modelo').value.trim();
+  if(!marca || !modelo) return alert('Preencha marca e modelo.');
+  item = {marca, modelo, confianca:'Inserido Manualmente'};
+  renderDetect();
+  document.getElementById('manualBox').style.display='none';
+  document.getElementById('detectBox').style.display='block';
+};
+function renderPontos(){
+  const c = document.getElementById('pontos');
+  c.innerHTML = '';
+  PONTOS.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'ponto';
+    d.innerHTML = `<div>
+      <h4>${p.nome}</h4>
+      <p>${p.endereco} • a ${p.distancia}</p>
+      <div class="stars">★ ${p.estrelas} estrelas</div>
+    </div><div style="color:#d1d5db">➜</div>`;
+    d.onclick = () => {
+      ponto = p;
+      document.getElementById('pontoNome').textContent = p.nome;
+      document.getElementById('codeId').textContent = 'ID: '+ Math.random().toString(36).substring(2,8).toUpperCase();
+      drawQR();
+      setStep(4);
+    };
+    c.appendChild(d);
+  });
+}
+
+// Fake QR (random pixel pattern, decorative)
+function drawQR(){
+  const svg = document.getElementById('qr');
+  svg.innerHTML = '';
+  for(let y=0;y<29;y++){
+    for(let x=0;x<29;x++){
+      // corners (finder patterns)
+      const corner = (x<7&&y<7)||(x>21&&y<7)||(x<7&&y>21);
+      let fill = false;
+      if(corner){
+        const cx = x>21?x-22:x, cy=y>21?y-22:y;
+        fill = cx===0||cx===6||cy===0||cy===6||(cx>=2&&cx<=4&&cy>=2&&cy<=4);
+      } else {
+        fill = Math.random() > 0.55;
+      }
+      if(fill){
+        const r = document.createElementNS('http://www.w3.org/2000/svg','rect');
+        r.setAttribute('x',x);r.setAttribute('y',y);
+        r.setAttribute('width',1);r.setAttribute('height',1);
+        r.setAttribute('fill','#000');
+        svg.appendChild(r);
+      }
+    }
+  }
+}
+
+setStep(1);
+</script>
+</body>
+</html>
